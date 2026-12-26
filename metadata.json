@@ -1,0 +1,6 @@
+{
+  "name": "Factoring NPL Early Warning System",
+  "description": "ระบบเตือนภัยความเสี่ยงหนี้ที่ไม่ก่อให้เกิดรายได้ (NPL) สำหรับธุรกิจแฟคเตอริง (Prototype V1.0) พร้อมการวิเคราะห์พิมพ์เขียวและ Risk Engine แบบ Rule-based",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
