@@ -26,6 +26,14 @@ import {
   ValidationRowResult,
 } from './types/ews';
 import { createInitialSeedData } from './lib/mockData';
+import {
+  checkApiHealth,
+  fetchAuditLogsFromApi,
+  fetchDebtorsFromApi,
+  isApiConfigured,
+  submitReviewToApi,
+  uploadImportRowsToApi,
+} from './lib/api';
 import { RULE_VERSION } from './lib/riskEngine';
 import { DashboardView } from './components/DashboardView';
 
@@ -190,6 +198,39 @@ export default function App() {
   const [selectedMonth, setSelectedMonth] = useState<string>('2026-12');
   const [userIdx, setUserIdx] = useState<number>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [apiMode, setApiMode] = useState<'local' | 'connected' | 'error'>(
+    isApiConfigured() ? 'connected' : 'local'
+  );
+  const [apiDbLabel, setApiDbLabel] = useState<string>('');
+
+  useEffect(() => {
+    if (!isApiConfigured()) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [health, debtors, logs] = await Promise.all([
+          checkApiHealth(),
+          fetchDebtorsFromApi(),
+          fetchAuditLogsFromApi(),
+        ]);
+        if (cancelled) return;
+        setApiMode('connected');
+        setApiDbLabel(health.database);
+        setState((prev) => ({
+          ...prev,
+          debtors: debtors.length > 0 ? debtors : prev.debtors,
+          auditLogs: logs,
+        }));
+      } catch {
+        if (!cancelled) {
+          setApiMode('error');
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -308,6 +349,26 @@ export default function App() {
         auditLogs: [newAudit, ...prev.auditLogs],
       };
     });
+
+    if (isApiConfigured()) {
+      void (async () => {
+        try {
+          await submitReviewToApi(payload);
+          const [debtors, logs] = await Promise.all([
+            fetchDebtorsFromApi(),
+            fetchAuditLogsFromApi(),
+          ]);
+          setApiMode('connected');
+          setState((prev) => ({
+            ...prev,
+            debtors: debtors.length > 0 ? debtors : prev.debtors,
+            auditLogs: logs,
+          }));
+        } catch {
+          setApiMode('error');
+        }
+      })();
+    }
   };
 
   const handleCommitImport = (
@@ -435,6 +496,29 @@ export default function App() {
         auditLogs: [newAudit, ...prev.auditLogs],
       };
     });
+
+    if (isApiConfigured()) {
+      void (async () => {
+        try {
+          await uploadImportRowsToApi(filename, currentUser.name, [
+            ...validRows,
+            ...invalidRows,
+          ]);
+          const [debtors, logs] = await Promise.all([
+            fetchDebtorsFromApi(),
+            fetchAuditLogsFromApi(),
+          ]);
+          setApiMode('connected');
+          setState((prev) => ({
+            ...prev,
+            debtors: debtors.length > 0 ? debtors : prev.debtors,
+            auditLogs: logs,
+          }));
+        } catch {
+          setApiMode('error');
+        }
+      })();
+    }
   };
 
   const handleToggleChecklist = (idx: number) => {
@@ -518,6 +602,24 @@ export default function App() {
           </div>
           <div className="mt-2.5 text-xs font-semibold text-white">Rule Engine {RULE_VERSION}</div>
           <div className="mt-0.5 text-[11px] text-blue-200/75">Decision Support System</div>
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-blue-100">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                apiMode === 'connected'
+                  ? 'bg-emerald-400'
+                  : apiMode === 'error'
+                    ? 'bg-amber-400'
+                    : 'bg-slate-400'
+              }`}
+            />
+            <span>
+              {apiMode === 'connected'
+                ? `API Connected${apiDbLabel ? ` (${apiDbLabel})` : ''}`
+                : apiMode === 'error'
+                  ? 'API Fallback (Local)'
+                  : 'Local Prototype Mode'}
+            </span>
+          </div>
         </div>
 
         <p className="px-2 text-center text-[11px] leading-relaxed text-blue-100/75">
