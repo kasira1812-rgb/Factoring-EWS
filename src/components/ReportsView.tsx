@@ -14,9 +14,10 @@ import { RULE_VERSION } from '../lib/riskEngine';
 
 interface ReportsViewProps {
   debtors: DebtorRecord[];
+  dataDateLabel?: string;
 }
 
-export const ReportsView: React.FC<ReportsViewProps> = ({ debtors }) => {
+export const ReportsView: React.FC<ReportsViewProps> = ({ debtors, dataDateLabel }) => {
   const [mode, setMode] = useState<'PORTFOLIO' | 'INDIVIDUAL'>('PORTFOLIO');
   const [selectedDebtorId, setSelectedDebtorId] = useState<string>(debtors[0]?.debtor_id ?? '');
 
@@ -166,7 +167,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ debtors }) => {
                 รายงานสรุปความเสี่ยงพอร์ตแฟคเตอริง (Early Warning Summary)
               </h2>
               <p className="text-xs text-slate-500">
-                Rule Version: {RULE_VERSION} · ข้อมูลอ้างอิง ณ วันที่ 25 ธ.ค. 2569 · ประเภทข้อมูล: ข้อมูลจำลอง Prototype V1.0
+                Rule Version: {RULE_VERSION} · {dataDateLabel ?? 'ข้อมูลอ้างอิง ณ วันที่ 25 ธ.ค. 2569'} · ประเภทข้อมูล: ข้อมูลจำลอง Prototype V1.0
               </p>
             </div>
             <div className="text-xs text-slate-500 tabular-nums">

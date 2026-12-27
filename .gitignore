@@ -7,3 +7,7 @@ coverage/
 .env*
 !.env.example
 .vercel/
+backend/.venv/
+backend/**/__pycache__/
+backend/*.db
+backend/.env

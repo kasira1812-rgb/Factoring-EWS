@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   CalendarDays,
@@ -28,12 +28,25 @@ import {
 import { createInitialSeedData } from './lib/mockData';
 import { RULE_VERSION } from './lib/riskEngine';
 import { DashboardView } from './components/DashboardView';
-import { MonitoringView } from './components/MonitoringView';
-import { DataImportView } from './components/DataImportView';
-import { DebtorProfileView } from './components/DebtorProfileView';
-import { OfficerReviewView } from './components/OfficerReviewView';
-import { ReportsView } from './components/ReportsView';
-import { BlueprintReviewView } from './components/BlueprintReviewView';
+
+const MonitoringView = lazy(() =>
+  import('./components/MonitoringView').then((m) => ({ default: m.MonitoringView }))
+);
+const DataImportView = lazy(() =>
+  import('./components/DataImportView').then((m) => ({ default: m.DataImportView }))
+);
+const DebtorProfileView = lazy(() =>
+  import('./components/DebtorProfileView').then((m) => ({ default: m.DebtorProfileView }))
+);
+const OfficerReviewView = lazy(() =>
+  import('./components/OfficerReviewView').then((m) => ({ default: m.OfficerReviewView }))
+);
+const ReportsView = lazy(() =>
+  import('./components/ReportsView').then((m) => ({ default: m.ReportsView }))
+);
+const BlueprintReviewView = lazy(() =>
+  import('./components/BlueprintReviewView').then((m) => ({ default: m.BlueprintReviewView }))
+);
 
 const STORAGE_KEY = 'factoring_ews_prototype_v1_2_state';
 
@@ -612,57 +625,72 @@ export default function App() {
 
         {/* Page Body */}
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-5 lg:p-6">
-          {activeView === 'dashboard' && (
-            <DashboardView
-              debtors={state.debtors}
-              selectedMonth={selectedMonth}
-              onSelectDebtor={handleSelectDebtor}
-              onNavigate={handleNavigate}
-              onFilterMonitoring={handleFilterMonitoring}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">
+                กำลังโหลดหน้าจอ...
+              </div>
+            }
+          >
+            {activeView === 'dashboard' && (
+              <DashboardView
+                debtors={state.debtors}
+                selectedMonth={selectedMonth}
+                onSelectDebtor={handleSelectDebtor}
+                onNavigate={handleNavigate}
+                onFilterMonitoring={handleFilterMonitoring}
+              />
+            )}
 
-          {activeView === 'monitoring' && (
-            <MonitoringView
-              debtors={state.debtors}
-              initialLevelFilter={monitoringFilter}
-              onSelectDebtor={handleSelectDebtor}
-            />
-          )}
+            {activeView === 'monitoring' && (
+              <MonitoringView
+                debtors={state.debtors}
+                initialLevelFilter={monitoringFilter}
+                onSelectDebtor={handleSelectDebtor}
+              />
+            )}
 
-          {activeView === 'import' && (
-            <DataImportView
-              existingCodes={existingCodes}
-              importBatches={state.importBatches}
-              onCommitImport={handleCommitImport}
-            />
-          )}
+            {activeView === 'import' && (
+              <DataImportView
+                existingCodes={existingCodes}
+                importBatches={state.importBatches}
+                onCommitImport={handleCommitImport}
+              />
+            )}
 
-          {activeView === 'review' && (
-            <OfficerReviewView
-              debtors={state.debtors}
-              auditLogs={state.auditLogs}
-              onSelectDebtor={handleSelectDebtor}
-              onSubmitReview={handleSubmitReview}
-            />
-          )}
+            {activeView === 'review' && (
+              <OfficerReviewView
+                debtors={state.debtors}
+                auditLogs={state.auditLogs}
+                onSelectDebtor={handleSelectDebtor}
+                onSubmitReview={handleSubmitReview}
+              />
+            )}
 
-          {activeView === 'reports' && <ReportsView debtors={state.debtors} />}
+            {activeView === 'reports' && (
+              <ReportsView
+                debtors={state.debtors}
+                dataDateLabel={
+                  SNAPSHOT_MONTHS.find((m) => m.month === selectedMonth)?.label
+                }
+              />
+            )}
 
-          {activeView === 'blueprint' && (
-            <BlueprintReviewView
-              checklist={state.checklist}
-              onToggleChecklist={handleToggleChecklist}
-            />
-          )}
+            {activeView === 'blueprint' && (
+              <BlueprintReviewView
+                checklist={state.checklist}
+                onToggleChecklist={handleToggleChecklist}
+              />
+            )}
 
-          {activeView === 'debtor_detail' && selectedDebtor && (
-            <DebtorProfileView
-              debtor={selectedDebtor}
-              onBack={() => handleNavigate('monitoring')}
-              onSubmitReview={handleSubmitReview}
-            />
-          )}
+            {activeView === 'debtor_detail' && selectedDebtor && (
+              <DebtorProfileView
+                debtor={selectedDebtor}
+                onBack={() => handleNavigate('monitoring')}
+                onSubmitReview={handleSubmitReview}
+              />
+            )}
+          </Suspense>
         </main>
 
         {/* Clean Grounding Footer */}
